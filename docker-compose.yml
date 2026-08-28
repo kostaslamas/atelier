@@ -1,0 +1,21 @@
+# Postgres only. The app itself runs from a checkout with uv, so there is no
+# container layer between you and a traceback.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: atelier
+      POSTGRES_PASSWORD: atelier
+      POSTGRES_DB: atelier
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - atelier-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atelier"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  atelier-db:

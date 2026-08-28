@@ -1,0 +1,22 @@
+{
+  "app": {
+    "name": "atelier",
+    "tagline": "Διαχείριση των site που φτιάχνεις"
+  },
+  "nav": {
+    "dashboard": "Πίνακας",
+    "projects": "Έργα",
+    "secrets": "Μυστικά",
+    "graph": "Γράφος",
+    "expiries": "Λήξεις",
+    "audit": "Έλεγχος",
+    "approvals": "Εγκρίσεις",
+    "settings": "Ρυθμίσεις"
+  },
+  "common": {
+    "loading": "Φόρτωση",
+    "retry": "Ξανά",
+    "cancel": "Άκυρο",
+    "save": "Αποθήκευση"
+  }
+}

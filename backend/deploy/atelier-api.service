@@ -1,0 +1,29 @@
+# systemd unit for the API.
+#
+# --workers 1 is not a placeholder. A vault unlock lives in one process's RAM
+# by design; a second worker would either lose the unlock on a round-robin or
+# push us toward a shared store, which is exactly the drift the design exists
+# to prevent. Scaling out is a deliberate decision, not an accident of copying
+# this file.
+[Unit]
+Description=atelier API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=/srv/atelier/backend
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# Set explicitly here, never inherited from a shared .env - see app/config.py.
+Environment=DATABASE_URL=postgresql+asyncpg://atelier:atelier@127.0.0.1:5432/atelier
+# Environment=ATELIER_SECRET_KEY=<openssl rand -hex 32>
+ExecStart=/usr/local/bin/uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=5
+# No secret value should ever reach the journal; the app redacts, this is belt.
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

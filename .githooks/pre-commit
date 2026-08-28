@@ -1,0 +1,33 @@
+#!/bin/sh
+# Last line of defence: block obvious secrets before they enter history.
+# Git history does not forget - a commit with a key means rotate, not revert.
+#
+# Enable with:  git config core.hooksPath .githooks
+#
+# Three files legitimately contain credential *shapes* rather than credentials:
+# this hook, the redaction regex it mirrors, and the tests that prove the
+# redaction works. They are skipped by path. Everywhere else, a single line can
+# opt out with the marker below - which leaves the reason visible in review,
+# unlike --no-verify.
+pat='BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{32,}'
+marker='secret-pattern-ok'
+skip='^(\.githooks/pre-commit|backend/app/errors\.py|backend/tests/test_errors\.py)$'
+
+status=0
+for file in $(git diff --cached --name-only --diff-filter=ACM); do
+  echo "$file" | grep -qE "$skip" && continue
+  hits=$(git diff --cached -U0 -- "$file" | grep -E '^\+' | grep -vE "$marker" | grep -nE "$pat")
+  if [ -n "$hits" ]; then
+    [ $status -eq 0 ] && echo "pre-commit: a possible secret was found in the staged diff." >&2
+    echo "  $file:" >&2
+    echo "$hits" | sed 's/^/    /' >&2
+    status=1
+  fi
+done
+
+if [ $status -ne 0 ]; then
+  echo "Remove it. If the line legitimately shows a credential shape, append" >&2
+  echo "  # $marker" >&2
+  echo "to that line so the reason stays visible in review." >&2
+fi
+exit $status
